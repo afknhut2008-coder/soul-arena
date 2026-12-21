@@ -152,10 +152,12 @@ body {
 
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<div id="sa-loading-txt">Đang tải Làng Đại Học 3D Online...</div>
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="sa-rotate-tip" class="active"><span>Xoay ngang điện thoại để chơi đẹp nhất!</span><button onclick="this.parentElement.classList.remove('active')">OK</button></div>
 		<script src="index.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":37249124,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
@@ -251,6 +253,11 @@ const engine = new Engine(GODOT_CONFIG);
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
 					statusProgress.max = total;
+					var lt = document.getElementById('sa-loading-txt');
+					if (lt && total > 0) {
+						var pct = Math.min(100, Math.round((current / total) * 100));
+						lt.textContent = 'Đang tải Làng Đại Học 3D Online... ' + pct + '%';
+					}
 					var lt = document.getElementById('sa-loading-txt');
 					if (lt && total > 0) {
 						var pct = Math.min(100, Math.round((current / total) * 100));
