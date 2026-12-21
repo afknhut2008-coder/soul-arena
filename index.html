@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -136,6 +136,65 @@ body {
 	font-weight: 700;
 	cursor: pointer;
 }
+#sa-fullscreen {
+	position: fixed;
+	z-index: 10;
+	left: max(4px, env(safe-area-inset-left));
+	top: 45%;
+	transform: translateY(-50%);
+	padding: 0;
+	width: 40px;
+	height: 44px;
+	border: 1px solid #76d4ff99;
+	border-radius: 12px;
+	background: #09162ccc;
+	color: #e8f8ff;
+	font: 600 14px system-ui, sans-serif;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+#sa-fullscreen:not([hidden]) {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+}
+#sa-fullscreen:hover, #sa-fullscreen:focus-visible {
+	border-color: #ffd97d;
+	color: #ffd97d;
+}
+#sa-fullscreen span, #sa-fullscreen .shrink { display: none; }
+#sa-fullscreen[aria-pressed="true"] .expand { display: none; }
+#sa-fullscreen[aria-pressed="true"] .shrink { display: block; }
+#status ~ #sa-fullscreen {
+	left: auto;
+	right: max(12px, env(safe-area-inset-right));
+	top: max(12px, env(safe-area-inset-top));
+	transform: none;
+	width: auto;
+	padding: 0 14px;
+	white-space: nowrap;
+}
+#status ~ #sa-fullscreen span { display: inline; }
+@media (orientation: portrait) {
+	#status ~ #sa-fullscreen {
+		top: max(72px, 12%);
+		left: 50%;
+		right: auto;
+		transform: translateX(-50%);
+	}
+}
+#sa-fullscreen-error {
+	position: fixed;
+	top: 25%;
+	left: 50%;
+	transform: translateX(-50%);
+	background: #09162c;
+	padding: 10px 16px;
+	border-radius: 8px;
+	font: 14px system-ui, sans-serif;
+	pointer-events: none;
+}
 </style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -158,6 +217,58 @@ body {
 		</div>
 
 		<div id="sa-rotate-tip" class="active"><span>Xoay ngang điện thoại để chơi đẹp nhất!</span><button onclick="this.parentElement.classList.remove('active')">OK</button></div>
+		<button type="button" id="sa-fullscreen" hidden aria-label="Toàn màn hình" aria-pressed="false">
+			<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+				<path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+				<path class="shrink" d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/>
+			</svg>
+			<span>Toàn màn hình</span>
+		</button>
+		<div id="sa-fullscreen-error" role="status" hidden>Trình duyệt chưa cho phép toàn màn hình.</div>
+		<script>
+(function () {
+	const button = document.getElementById('sa-fullscreen');
+	const root = document.documentElement;
+	const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+	const exit = document.exitFullscreen || document.webkitExitFullscreen;
+	if (!enter || !exit || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
+
+	function isFullscreen() {
+		return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+	}
+
+	function syncButton() {
+		const active = isFullscreen();
+		button.setAttribute('aria-pressed', String(active));
+		button.title = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+		button.querySelector('span').textContent = button.title;
+		document.getElementById('canvas').focus({ preventScroll: true });
+	}
+
+	button.hidden = false;
+	button.title = 'Toàn màn hình';
+	document.addEventListener('fullscreenchange', syncButton);
+	document.addEventListener('webkitfullscreenchange', syncButton);
+	button.addEventListener('click', async () => {
+		try {
+			if (isFullscreen()) {
+				await exit.call(document);
+				return;
+			}
+			await enter.call(root, { navigationUI: 'hide' });
+		} catch {
+			const notice = document.getElementById('sa-fullscreen-error');
+			notice.hidden = false;
+			setTimeout(() => { notice.hidden = true; }, 3500);
+			return;
+		}
+		if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
+			// Some browsers allow fullscreen but leave rotation to the player.
+			screen.orientation.lock('landscape').catch(() => {});
+		}
+	});
+}());
+		</script>
 		<script src="index.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":37249284,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
