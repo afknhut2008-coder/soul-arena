@@ -1,0 +1,7 @@
+﻿.godot/
+ios_out/
+ios_derived/
+*.apk
+*.ipa
+*.tmp
+*.log
