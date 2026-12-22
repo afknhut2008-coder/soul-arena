@@ -380,6 +380,7 @@ GODOT_CONFIG.fileSizes[packUrl] = GODOT_CONFIG.fileSizes['index.pck'];
 	} else {
 		setStatusMode('progress');
 		GODOT_CONFIG.onProgress = function (current, total) {
+			if (!initializing) return;
 			if (current > 0 && total > 0) {
 				statusProgress.value = current;
 				statusProgress.max = total;
