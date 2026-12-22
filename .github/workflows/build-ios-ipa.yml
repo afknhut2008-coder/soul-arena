@@ -23,7 +23,7 @@ env:
 jobs:
   build-ios-ipa:
     name: Export & Compile Unsigned iOS IPA (Godot 4.8 + Xcode)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
 
     steps:
