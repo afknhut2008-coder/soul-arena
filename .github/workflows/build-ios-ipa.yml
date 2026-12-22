@@ -6,10 +6,6 @@ on:
       - ios-build
   workflow_dispatch:
 
-concurrency:
-  group: ios-ipa-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
