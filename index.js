@@ -110,6 +110,69 @@ const Features = {
 };
 
 const Preloader = /** @constructor */ function () { // eslint-disable-line no-unused-vars
+	// A successful fetch only confirms the headers. Keep the bytes already read
+	// if a large transfer stalls, and retry from the first missing byte.
+	async function downloadAsset(file, size, raw) {
+		const stat = { total: size, loaded: 0, done: false };
+		loadingFiles[file] = stat;
+		const bytes = new Uint8Array(size);
+		let interrupted = false;
+
+		async function readPart() {
+			const start = stat.loaded;
+			const end = Math.min(start + 2 * 1024 * 1024, size) - 1;
+			const resume = interrupted && location.hostname.endsWith('.vercel.app');
+			const headers = resume ? { Range: `bytes=${start}-${end}` } : {};
+			const controller = new AbortController();
+			let timer;
+			function resetTimeout() {
+				clearTimeout(timer);
+				timer = setTimeout(() => controller.abort(), 10000);
+			}
+			try {
+				resetTimeout();
+				const response = await fetch(file, {
+					headers, signal: controller.signal, cache: interrupted ? 'no-store' : 'default',
+				});
+				let limit = size;
+				if (response.status === 206 && resume) {
+					const expected = `bytes ${start}-${end}/${size}`;
+					if (response.headers.get('Content-Range') !== expected) {
+						throw new Error('Unexpected byte range');
+					}
+					limit = end + 1;
+				} else if (response.status === 200) {
+					// A server without Range support returned the entire file.
+					stat.loaded = 0;
+				} else {
+					throw new Error(`HTTP ${response.status}`);
+				}
+				const reader = response.body.getReader();
+				while (stat.loaded < limit) {
+					const { done, value } = await reader.read();
+					if (done || stat.loaded + value.length > limit) {
+						throw new Error('Unexpected download size');
+					}
+					bytes.set(value, stat.loaded);
+					stat.loaded += value.length;
+					resetTimeout();
+				}
+			} catch (error) {
+				interrupted = true;
+				controller.abort();
+				console.warn('Interrupted asset download', file, stat.loaded, error);
+				throw new Error('Tải ' + file.split('?')[0] + ' bị gián đoạn. Hãy kiểm tra kết nối và thử lại.');
+			} finally {
+				clearTimeout(timer);
+			}
+		}
+		while (stat.loaded < size) {
+			await retry(readPart, DOWNLOAD_ATTEMPTS_MAX);
+		}
+		stat.done = true;
+		return raw ? new Response(bytes) : bytes.buffer;
+	}
+
 	function getTrackedResponse(response, load_status) {
 		function onloadprogress(reader, controller) {
 			return reader.read().then(function (result) {
@@ -212,6 +275,9 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 	};
 
 	this.loadPromise = function (file, fileSize, raw = false) {
+		if (fileSize && /^index\.(wasm|pck)(\?|$)/.test(file)) {
+			return downloadAsset(file, fileSize, raw);
+		}
 		return retry(loadFetch.bind(null, file, loadingFiles, fileSize, raw), DOWNLOAD_ATTEMPTS_MAX);
 	};
 
@@ -747,9 +813,9 @@ const Engine = (function () {
 					return new Promise(function (resolve, reject) {
 						promise.then(function (response) {
 							const cloned = new Response(response.clone().body, { 'headers': [['content-type', 'application/wasm']] });
-							Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {
+							return Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {
 								const paths = me.config.persistentPaths;
-								module['initFS'](paths).then(function (err) {
+								return module['initFS'](paths).then(function (err) {
 									me.rtenv = module;
 									if (me.config.unloadAfterInit) {
 										Engine.unload();
@@ -757,7 +823,7 @@ const Engine = (function () {
 									resolve();
 								});
 							});
-						});
+						}).catch(reject);
 					});
 				}
 				preloader.setProgressFunc(this.config.onProgress);

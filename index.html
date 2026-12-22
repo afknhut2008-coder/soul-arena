@@ -94,6 +94,17 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+#status-notice button {
+	display: block;
+	margin: 12px auto 0;
+	border: 0;
+	border-radius: 10px;
+	background: #76d4ff;
+	color: #09162c;
+	padding: 12px 22px;
+	font-weight: 700;
+	cursor: pointer;
+}
 		
 #sa-loading-txt {
 	position: absolute;
@@ -271,7 +282,7 @@ body {
 	});
 }());
 		</script>
-		<script src="index.js"></script>
+		<script src="index.js?v=resume-1"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":37249588,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
@@ -323,6 +334,11 @@ GODOT_CONFIG.fileSizes[packUrl] = GODOT_CONFIG.fileSizes['index.pck'];
 			setStatusNotice('An unknown error occurred.');
 		}
 		setStatusMode('notice');
+		document.getElementById('sa-loading-txt').hidden = true;
+		const retry = document.createElement('button');
+		retry.textContent = 'Thử lại';
+		retry.addEventListener('click', () => window.location.reload());
+		statusNotice.appendChild(retry);
 		initializing = false;
 	}
 
@@ -368,7 +384,9 @@ GODOT_CONFIG.fileSizes[packUrl] = GODOT_CONFIG.fileSizes['index.pck'];
 				statusProgress.value = current;
 				statusProgress.max = total;
 				const pct = Math.min(100, Math.round((current / total) * 100));
-				document.getElementById('sa-loading-txt').textContent = 'Đang tải Làng Đại Học 3D Online... ' + pct + '%';
+				document.getElementById('sa-loading-txt').textContent = current === total
+					? 'Đang khởi động SOUL ARENA…'
+					: 'Đang tải Làng Đại Học 3D Online... ' + pct + '%';
 			} else {
 				statusProgress.removeAttribute('value');
 				statusProgress.removeAttribute('max');
